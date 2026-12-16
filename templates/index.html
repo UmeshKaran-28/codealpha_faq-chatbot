@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>College FAQ Chatbot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=2">
+</head>
+<body>
+<div class="bg-blob blob-one"></div>
+<div class="bg-blob blob-two"></div>
+<div class="bg-blob blob-three"></div>
+
+<div class="container">
+  <main class="card">
+    <header class="hero">
+      <div class="hero-top">
+        <div class="logo">✦</div>
+        <span class="badge">NLTK · TF-IDF · Cosine Similarity</span>
+      </div>
+      <h1>College FAQ<br><span>Chatbot</span></h1>
+      <p>Ask about admissions, hostel, library, exams, fees, scholarships, transport or placements.</p>
+    </header>
+
+    <section class="suggestions-wrap">
+      <p class="suggestions-label">Try asking</p>
+      <div class="suggestions">
+        <button class="chip">What are the hostel fees?</button>
+        <button class="chip">What are the library timings?</button>
+        <button class="chip">How much attendance is required?</button>
+        <button class="chip">How do I apply for a scholarship?</button>
+      </div>
+    </section>
+
+    <div id="chatBox" class="chat-box">
+      <div class="msg bot">Hello! I answer only from the college FAQ list. Ask me a question.</div>
+    </div>
+
+    <div class="input-row">
+      <input id="question" type="text" placeholder="Ask about hostel, library, fees, exams..." autocomplete="off">
+      <button id="sendBtn">Send <span>➜</span></button>
+    </div>
+    <p id="status"></p>
+  </main>
+  <footer><p>FAQ Chatbot &nbsp;•&nbsp; Python + Flask + NLTK + scikit-learn</p></footer>
+</div>
+<script src="{{ url_for('static', filename='script.js') }}?v=2"></script>
+</body>
+</html>
