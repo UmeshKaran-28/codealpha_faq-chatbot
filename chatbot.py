@@ -39,8 +39,44 @@ from sklearn.metrics.pairwise import cosine_similarity
 SIMILARITY_THRESHOLD = 0.35
 
 FALLBACK = (
-    "I don't have an answer for that. Please try rephrasing your "
-    "question, or contact the admin office for help."
+    "I don't have an answer for that. Try asking about admissions, "
+    "hostel fees, library timings, exams, attendance, scholarships, "
+    "transport, clubs, placements, or bonafide certificate -- or "
+    "contact the admin office for help."
+)
+
+# Greetings / about / thanks are handled directly, before TF-IDF.
+# Why: "hello", "who are you" and "what can you do" contain no FAQ
+# keywords (every word is a stop word), so TF-IDF preprocessing
+# leaves an empty question and the similarity is always 0.00.
+# That is why "hello" used to get the fallback reply.
+GREETING = (
+    "Hello! I answer questions about this college -- admissions, "
+    "hostel, library, exams, fees, scholarships, transport, clubs "
+    "and placements. What would you like to know?"
+)
+ABOUT = (
+    "I am a college FAQ chatbot. I match your question to the "
+    "closest FAQ using NLTK preprocessing, TF-IDF, and cosine "
+    "similarity, then show the best answer. Try asking about "
+    "hostel fees, library timings, or attendance."
+)
+THANKS = "You are welcome. Ask me anything else about the college."
+BYE = "Bye! All the best. Come back if you have more college questions."
+SPECIAL_PHRASES = {
+    "hello": GREETING, "hi": GREETING, "hey": GREETING,
+    "hello there": GREETING, "hi there": GREETING,
+    "good morning": GREETING, "good afternoon": GREETING,
+    "good evening": GREETING,
+    "who are you": ABOUT, "what can you do": ABOUT,
+    "what do you do": ABOUT, "help": ABOUT,
+    "what topics can you answer": ABOUT,
+    "thank you": THANKS, "thanks": THANKS, "thank you so much": THANKS,
+    "bye": BYE, "goodbye": BYE, "see you": BYE,
+}
+GREETING_PREFIXES = (
+    "good morning", "good afternoon", "good evening",
+    "hello there", "hi there", "hello", "hi", "hey",
 )
 
 # --- NLTK data: download once, quietly, only if missing ----------
@@ -122,6 +158,18 @@ class FAQChatbot:
         """Return (answer, similarity_score, matched_faq_question)."""
         if not user_question or not user_question.strip():
             return "Please type a question first.", 0.0, ""
+        # 1) Greetings / about / thanks / bye: answer directly.
+        phrase = re.sub(r"[^a-z\s]", "", user_question.lower()).strip()
+        phrase = re.sub(r"\s+", " ", phrase)
+        if phrase in SPECIAL_PHRASES:
+            return SPECIAL_PHRASES[phrase], 1.0, phrase
+        # 2) "Hello, what are the hostel fees?" -> drop the greeting
+        #    and match the real question that follows it.
+        for prefix in GREETING_PREFIXES:
+            if phrase.startswith(prefix + " "):
+                user_question = phrase[len(prefix):].strip()
+                break
+        # 3) Normal FAQ matching: TF-IDF + cosine similarity.
         query_vector = self.vectorizer.transform([user_question])
         scores = cosine_similarity(query_vector, self.faq_vectors)[0]
         best_idx = int(scores.argmax())
@@ -172,6 +220,14 @@ def run_tests(bot):
         print(f"        -> matched: {matched!r}")
         if not ok:
             print(f"        -> answered: {answer[:100]}")
+    print()
+    for query in ["hello", "who are you", "what can you do",
+                  "thank you", "hello what are the hostel fees"]:
+        answer, score, matched = bot.get_answer(query)
+        ok = answer != FALLBACK
+        correct += 0  # counted separately below
+        print(f"{'PASS' if ok else 'FAIL'}  [{score:.2f}] greeting check {query!r}")
+        print(f"        -> matched: {matched!r}")
     fallback_ok = 0
     print()
     for query in FALLBACK_CASES:
